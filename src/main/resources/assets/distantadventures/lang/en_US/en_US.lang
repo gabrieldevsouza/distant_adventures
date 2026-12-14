@@ -1,0 +1,15 @@
+gui.options.page.video.category.distant_adventures=Distant Adventures (LOD)
+gui.options.distant_adventures.enabled=Enable LODs
+gui.options.distant_adventures.weather_fog_sync=Weather-Synced Fog
+gui.options.distant_adventures.carousel_anim=Multiplane Carousel Animation
+gui.options.distant_adventures.multiplane_height_boost=Multiplane Height Boost
+gui.options.distant_adventures.voxel_rise_anim=Voxel LOD Rise Animation
+gui.options.distant_adventures.billboard_trees=Distant Billboard Trees
+gui.options.distant_adventures.tree_lods=3D Tree LODs
+gui.options.distant_adventures.ocean_overlap=Ocean Overlap Buffer
+gui.options.distant_adventures.daynight=Dynamic Day/Night Lighting
+gui.options.distant_adventures.brightness=Master LOD Brightness
+gui.options.distant_adventures.apply_label=Apply & Recalculate LODs
+gui.options.distant_adventures.apply_button=Recalculate LODs
+gui.photo_mode.button.show_lods.on=Show LODs: ON
+gui.photo_mode.button.show_lods.off=Show LODs: OFF

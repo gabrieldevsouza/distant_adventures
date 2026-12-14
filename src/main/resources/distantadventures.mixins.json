@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "turniplabs.distantadventures.mixin",
+  "compatibilityLevel": "JAVA_${java}",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "ChunkMixin"
+  ],
+  "client": [
+    "BlockModelFluidMixin",
+    "WorldRendererMixin",
+    "FogManagerMixin",
+    "HudIngameMixin",
+    "MinecraftMixin",
+    "OptionsPagesMixin",
+    "ScreenPhotoModeMixin",
+    "RenderGlobalAccessor",
+    "ChunkRendererAccessor"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "distantadventures",
+	"version": "${version}",
+	"name": "Distant Adventures (LOD)",
+	"description": "Ultra-lightweight hybrid LOD mod combining 3D voxel LODs, flat ocean plane, cartoon multiplane cutout rings, and CDLOD low-poly horizons for BTA 8.0.1.",
+	"authors": [
+		"Antigravity & m4ster_pepi"
+	],
+	"contact": {
+		"homepage": "https://github.com/m4ster-pepi/distant_adventures",
+		"sources": "https://github.com/m4ster-pepi/distant_adventures"
+	},
+	"icon": "icon.png",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"turniplabs.distantadventures.DistantAdventures"
+		]
+	},
+	"mixins": [
+		"distantadventures.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=${fabricloader}",
+		"minecraft": "*",
+		"java": ">=${java}"
+	},
+	"suggests": {
+		"modmenu": ">=${modmenu}"
+	}
+}
