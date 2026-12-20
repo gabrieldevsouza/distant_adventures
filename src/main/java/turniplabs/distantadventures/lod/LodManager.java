@@ -1830,17 +1830,17 @@ public class LodManager {
 
     /**
      * Binds all shared pass-level textures & uniforms for LodSolidShader ONCE per pass (zero per-region rebinding!).
-     * Texture unit layout matches BTA's own convention:
+     * Keep BTA terrain and lightmap units; use higher units for voxel textures:
      *   Unit 0: Terrain Atlas (uTerrainTexture)
      *   Unit 1: Live BTA 16x16 Lightmap (uLightMap) — NEVER clobbers BTA's lightmap unit!
-     *   Unit 2: Universal GPU Block LUT (uBlockLut)
-     *   Unit 3: Color Mask Layer (uColorMaskTexture)
+     *   Unit 12: Universal GPU Block LUT (uBlockLut)
+     *   Unit 13: Color Mask Layer (uColorMaskTexture)
      */
     private void bindSolidShaderSharedState(LodSolidShader solidShader, float[] lightRgb, boolean translucentPass,
                                             float waterFadeInner, float waterFadeOuter, boolean bindTextures, boolean isFastOpaque) {
         if (bindTextures) {
-            // Sync LUT first on GL_TEXTURE2 (never touches GL_TEXTURE0/GL_TEXTURE1!)
-            GL41.glActiveTexture(GL41.GL_TEXTURE2);
+            // Sync LUT first on GL_TEXTURE12 (never touches GL_TEXTURE0/GL_TEXTURE1!)
+            GL41.glActiveTexture(GL41.GL_TEXTURE12);
             int lutTexId = BlockTextureRegistry.getInstance().ensureGpuLutSynced();
 
             if (TextureRegistry.worldAtlas != null && TextureRegistry.worldAtlas.colorTexture != null) {
@@ -1854,13 +1854,13 @@ public class LodManager {
                 GL41.glBindTexture(GL41.GL_TEXTURE_2D, lmHelper.lightmapTexture);
             }
 
-            GL41.glActiveTexture(GL41.GL_TEXTURE2);
+            GL41.glActiveTexture(GL41.GL_TEXTURE12);
             GL41.glBindTexture(GL41.GL_TEXTURE_2D, lutTexId);
 
             if (TextureRegistry.worldAtlas != null && TextureRegistry.worldAtlas.layerTextureMap != null) {
                 Texture maskTex = TextureRegistry.worldAtlas.layerTextureMap.get("maskColor");
                 if (maskTex != null) {
-                    GL41.glActiveTexture(GL41.GL_TEXTURE3);
+                    GL41.glActiveTexture(GL41.GL_TEXTURE13);
                     GL41.glBindTexture(GL41.GL_TEXTURE_2D, maskTex.id());
                 }
             }
@@ -1877,11 +1877,11 @@ public class LodManager {
         boolean hasLm = (lmHelper != null && lmHelper.lightmapTexture > 0);
         if (hasLm) solidShader.uniformInt("uLightMap", 1);
         solidShader.uniformInt("uHasLightMap", hasLm ? 1 : 0);
-        solidShader.uniformInt("uBlockLut", 2);
+        solidShader.uniformInt("uBlockLut", 12);
 
         boolean hasMask = (TextureRegistry.worldAtlas != null && TextureRegistry.worldAtlas.layerTextureMap != null
                 && TextureRegistry.worldAtlas.layerTextureMap.get("maskColor") != null);
-        if (hasMask) solidShader.uniformInt("uColorMaskTexture", 3);
+        if (hasMask) solidShader.uniformInt("uColorMaskTexture", 13);
         solidShader.uniformInt("uHasMaskTexture", hasMask ? 1 : 0);
 
         boolean smoothLightingOn = GameSettings.AMBIENT_OCCLUSION != null
