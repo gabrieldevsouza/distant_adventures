@@ -375,6 +375,7 @@ public class MultiplaneLodRenderer {
         }
 
         int vertices = 0;
+        final boolean inkOutlines = cfg.stylizedInkOutlines;
         int colBlack = 0x050505;
         float yBot = (float) (seaLevel - 2.0f);
 
@@ -783,7 +784,7 @@ public class MultiplaneLodRenderer {
                     // Encode borderDrop in aParams.w (+(2+borderThick) for border bottom, -(2+borderThick) for body top)
                     // so the GPU keeps top black outline exact constant thickness regardless of dynamic height scaling!
                     float borderBotParam = 2.0f + borderThick;
-                    float bodyTopParam = -(2.0f + borderThick);
+                    float bodyTopParam = inkOutlines ? -(2.0f + borderThick) : 0.0f;
 
                     float u0 = (float) pStart / (float) numCols;
                     float u1 = (float) (pEnd + 1) / (float) numCols;
@@ -794,15 +795,17 @@ public class MultiplaneLodRenderer {
                     float sn0 = fullSnow[i], sa0 = fullSand[i], st0 = fullStone[i], sc0 = fullScorched[i];
                     float sn1 = fullSnow[nextIdx], sa1 = fullSand[nextIdx], st1 = fullStone[nextIdx], sc1 = fullScorched[nextIdx];
 
-                    // 1. Top black outline quad
-                    writer.put(x0, yTop, z0, colBlack, u0, 1.0f, rad, 1.0f, 0, 0, 0, 0);
-                    writer.put(x0, yTop, z0, colBlack, u0, 1.0f, rad, borderBotParam, 0, 0, 0, 0);
-                    writer.put(x1, yTop, z1, colBlack, u1, 1.0f, rad, borderBotParam, 0, 0, 0, 0);
+                    if (inkOutlines) {
+                        // 1. Top black outline quad
+                        writer.put(x0, yTop, z0, colBlack, u0, 1.0f, rad, 1.0f, 0, 0, 0, 0);
+                        writer.put(x0, yTop, z0, colBlack, u0, 1.0f, rad, borderBotParam, 0, 0, 0, 0);
+                        writer.put(x1, yTop, z1, colBlack, u1, 1.0f, rad, borderBotParam, 0, 0, 0, 0);
 
-                    writer.put(x0, yTop, z0, colBlack, u0, 1.0f, rad, 1.0f, 0, 0, 0, 0);
-                    writer.put(x1, yTop, z1, colBlack, u1, 1.0f, rad, borderBotParam, 0, 0, 0, 0);
-                    writer.put(x1, yTop, z1, colBlack, u1, 1.0f, rad, 1.0f, 0, 0, 0, 0);
-                    vertices += 6;
+                        writer.put(x0, yTop, z0, colBlack, u0, 1.0f, rad, 1.0f, 0, 0, 0, 0);
+                        writer.put(x1, yTop, z1, colBlack, u1, 1.0f, rad, borderBotParam, 0, 0, 0, 0);
+                        writer.put(x1, yTop, z1, colBlack, u1, 1.0f, rad, 1.0f, 0, 0, 0, 0);
+                        vertices += 6;
+                    }
 
                     // 2. Main ribbon body quad (smoothly interpolated pure BTA grass RGB & 5-material weights!)
                     writer.put(x0, yTop, z0, g0, u0, 1.0f, rad, bodyTopParam, sn0, sa0, st0, sc0);
@@ -815,7 +818,7 @@ public class MultiplaneLodRenderer {
                     vertices += 6;
 
                     // 3. Vertical staircase riser if next column changes height
-                    if (runEnd < fullCols.length - 1) {
+                    if (inkOutlines && runEnd < fullCols.length - 1) {
                         float yNext = fullYTop[runEnd + 1];
                         if (Math.abs(yTop - yNext) > 0.01f) {
                             float yLow = Math.min(yTop, yNext);
