@@ -68,6 +68,11 @@ public class DistantAdventuresConfig {
     /** Enables 2D camera-facing sapling billboard tree LODs on Low-Poly &amp; Multiplane horizons. */
     public boolean billboardTreeLods = true;
     public boolean stylizedInkOutlines = true;
+    // Multiplane-only lighting controls. Master OFF preserves the original shader lighting.
+    public boolean multiplaneAdvancedLighting = true;
+    public boolean multiplaneTerrainShading = true;
+    public boolean multiplaneAmbientOcclusion = true;
+    public boolean multiplaneRimLighting = false;
     public float lodBrightness = 1.0f;
     public boolean dynamicDayNightLighting = true;
     public boolean treeLodsEnabled = true;
@@ -140,6 +145,10 @@ public class DistantAdventuresConfig {
             voxelLodRiseAnimation = Boolean.parseBoolean(props.getProperty("voxelLodRiseAnimation", "true"));
             billboardTreeLods = Boolean.parseBoolean(props.getProperty("billboardTreeLods", "true"));
             stylizedInkOutlines = Boolean.parseBoolean(props.getProperty("stylizedInkOutlines", "true"));
+            multiplaneAdvancedLighting = Boolean.parseBoolean(props.getProperty("multiplaneAdvancedLighting", "true"));
+            multiplaneTerrainShading = Boolean.parseBoolean(props.getProperty("multiplaneTerrainShading", "true"));
+            multiplaneAmbientOcclusion = Boolean.parseBoolean(props.getProperty("multiplaneAmbientOcclusion", "true"));
+            multiplaneRimLighting = Boolean.parseBoolean(props.getProperty("multiplaneRimLighting", "false"));
             lodBrightness = Float.parseFloat(props.getProperty("lodBrightness", "1.0"));
             dynamicDayNightLighting = Boolean.parseBoolean(props.getProperty("dynamicDayNightLighting", "true"));
             treeLodsEnabled = Boolean.parseBoolean(props.getProperty("treeLodsEnabled", "true"));
@@ -192,6 +201,10 @@ public class DistantAdventuresConfig {
             props.setProperty("voxelLodRiseAnimation", String.valueOf(voxelLodRiseAnimation));
             props.setProperty("billboardTreeLods", String.valueOf(billboardTreeLods));
             props.setProperty("stylizedInkOutlines", String.valueOf(stylizedInkOutlines));
+            props.setProperty("multiplaneAdvancedLighting", String.valueOf(multiplaneAdvancedLighting));
+            props.setProperty("multiplaneTerrainShading", String.valueOf(multiplaneTerrainShading));
+            props.setProperty("multiplaneAmbientOcclusion", String.valueOf(multiplaneAmbientOcclusion));
+            props.setProperty("multiplaneRimLighting", String.valueOf(multiplaneRimLighting));
             props.setProperty("lodBrightness", String.valueOf(lodBrightness));
             props.setProperty("dynamicDayNightLighting", String.valueOf(dynamicDayNightLighting));
             props.setProperty("treeLodsEnabled", String.valueOf(treeLodsEnabled));

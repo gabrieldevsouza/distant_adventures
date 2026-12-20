@@ -48,7 +48,9 @@ public class MultiplaneLodShader extends Shader {
             "layout (location = 2) in vec4 aParams;\n" +      // x: u, y: v, z: radius, w: isBorder (1.0 = border, 0.0 = terrain)
             "layout (location = 3) in vec4 aMatWeights;\n" +  // x: snow, y: sand, z: stone, w: scorched (grass = 1 - sum)
             "\n" +
+            "layout (location = 4) in vec2 aReliefLighting;\n" +
             "out vec4 Color;\n" +
+            "out float vReliefLight;\n" +
             "out vec2 UV;\n" +
             "out float vDist;\n" +
             "flat out int vIsBorder;\n" +
@@ -57,6 +59,8 @@ public class MultiplaneLodShader extends Shader {
             "out vec3 vEyePos;\n" +
             "out float vWorldY;\n" +
             "\n" +
+            "uniform int uTerrainShading;\n" +
+            "uniform int uTerrainAo;\n" +
             "uniform mat4 model;\n" +
             "uniform float uInnerFadeDist;\n" +
             "uniform float uOuterFadeDist;\n" +
@@ -118,6 +122,9 @@ public class MultiplaneLodShader extends Shader {
             "    }\n" +
             "    gl_Position = matrices.projection * matrices.view * worldPos;\n" +
             "    Color = aColor;\n" +
+            "    float shade = (uTerrainShading != 0) ? aReliefLighting.x : 1.0;\n" +
+            "    float ao = (uTerrainAo != 0) ? aReliefLighting.y : 1.0;\n" +
+            "    vReliefLight = shade * ao;\n" +
             "    UV = aParams.xy;\n" +
             "    vDist = dist;\n" +
             "    vIsBorder = (aParams.w > 0.5) ? 1 : 0;\n" +
@@ -133,6 +140,7 @@ public class MultiplaneLodShader extends Shader {
             "out vec4 FragColor;\n" +
             "\n" +
             "in vec4 Color;\n" +
+            "in float vReliefLight;\n" +
             "in vec2 UV;\n" +
             "in float vDist;\n" +
             "flat in int vIsBorder;\n" +
@@ -156,6 +164,7 @@ public class MultiplaneLodShader extends Shader {
             "uniform float uInkOutlineWidth;\n" +
             "uniform float uSeaLevel;\n" +
             "uniform int uDynamicDayNight;\n" +
+            "uniform int uRimLighting;\n" +
             "uniform int uCarouselEnabled;\n" +
             "\n" +
             "layout (std140) uniform FogState {\n" +
@@ -279,9 +288,9 @@ public class MultiplaneLodShader extends Shader {
             "        }\n" +
             "    }\n" +
             "\n" +
-            "    vec3 rgb = albedo * uColor.rgb;\n" +
+            "    vec3 rgb = albedo * uColor.rgb * vReliefLight;\n" +
             "\n" +
-            "    if (uDynamicDayNight != 0 && uSunDir.y > 0.0) {\n" +
+            "    if (uRimLighting != 0 && uDynamicDayNight != 0 && uSunDir.y > 0.0) {\n" +
             "        float sunDot = max(0.0, dot(-viewDir, normalize(uSunDir)));\n" +
             "        float rimLight = pow(sunDot, 4.0) * smoothstep(0.80, 1.0, UV.y) * 0.40 * uSunDir.y;\n" +
             "        rgb += vec3(1.0, 0.88, 0.60) * rimLight * uColor.rgb;\n" +

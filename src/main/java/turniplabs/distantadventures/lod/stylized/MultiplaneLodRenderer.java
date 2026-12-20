@@ -57,7 +57,7 @@ public class MultiplaneLodRenderer {
 
     private static final int MIN_RING_SAMPLES = 240;  // Minimum angular samples for inner rings
     private static final int MAX_RING_SAMPLES = 2048; // High-detail angular samples for far 256-chunk rings (~14m spacing!)
-    private static final int VERTEX_STRIDE = 36; // 12 pos + 4 pureGrassColor + 16 params + 4 matWeights
+    private static final int VERTEX_STRIDE = 40; // 12 pos + 4 pureGrassColor + 16 params + 4 matWeights + 4 relief
 
     // Light 3-tap Gaussian smoothing preserves real mountain peaks & fine ridges while smoothing 1-sample noise
     private static final float[] GAUSS_WEIGHTS = {
@@ -134,6 +134,11 @@ public class MultiplaneLodRenderer {
 
         void put(float x, float y, float z, int grassRgb, float u, float v, float radius, float isBorder,
                  float wSnow, float wSand, float wStone, float wScorched) {
+            put(x, y, z, grassRgb, u, v, radius, isBorder, wSnow, wSand, wStone, wScorched, 1.0f, 1.0f);
+        }
+
+        void put(float x, float y, float z, int grassRgb, float u, float v, float radius, float isBorder,
+                 float wSnow, float wSand, float wStone, float wScorched, float shade, float ao) {
             if (buf.remaining() < VERTEX_STRIDE) {
                 int newCap = Math.max(buf.capacity() * 2, buf.capacity() + 2 * 1024 * 1024);
                 ByteBuffer newBuf = org.lwjgl.BufferUtils.createByteBuffer(newCap);
@@ -173,6 +178,11 @@ public class MultiplaneLodRenderer {
             buf.put(clamp255(wSand));
             buf.put(clamp255(wStone));
             buf.put(clamp255(wScorched));
+
+            // Location 4: aReliefLighting (normalized shade and AO; two padding bytes)
+            buf.put(clamp255(shade));
+            buf.put(clamp255(ao));
+            buf.putShort((short) 0);
         }
     }
 
@@ -472,6 +482,23 @@ public class MultiplaneLodRenderer {
                 }
             }
 
+            // Compute lighting from the sampled terrain, before shoreline ramps, height boost
+            // and quantization. Always build the attributes so the UI toggles are instant.
+            float[] sampleShade = new float[sCount];
+            float[] sampleAo = new float[sCount];
+            // Exclude samples whose smoothing kernel touches water, so the artificial
+            // shoreline transition cannot be mistaken for terrain concavity.
+            boolean[] reliefLand = new boolean[sCount];
+            for (int s = 0; s < sCount; s++) {
+                reliefLand[s] = rawLand[s];
+                for (int k = -KERNEL_RADIUS; k <= KERNEL_RADIUS && reliefLand[s]; k++) {
+                    reliefLand[s] = rawLand[(s + k + sCount) % sCount];
+                }
+            }
+            MultiplaneReliefLighting.compute(smoothedH, reliefLand, radius, sampleShade, sampleAo);
+            float[] colShade = new float[numCols + 1];
+            float[] colAo = new float[numCols + 1];
+
             float[] colX = new float[numCols + 1];
             float[] colZ = new float[numCols + 1];
             float[] colYTop = new float[numCols + 1];
@@ -500,6 +527,8 @@ public class MultiplaneLodRenderer {
                 colStone[p]    = smStone[s0]    * (1.0f - smoothT) + smStone[s1]    * smoothT;
                 colScorched[p] = smScorched[s0] * (1.0f - smoothT) + smScorched[s1] * smoothT;
                 colGrass[p]    = lerpRgb(smGrassRgb[s0], smGrassRgb[s1], smoothT);
+                colShade[p] = sampleShade[s0] * (1.0f - smoothT) + sampleShade[s1] * smoothT;
+                colAo[p] = sampleAo[s0] * (1.0f - smoothT) + sampleAo[s1] * smoothT;
 
                 float aboveSea = contH - seaLevel;
                 if (aboveSea <= 0.5f) {
@@ -530,6 +559,8 @@ public class MultiplaneLodRenderer {
             colSand[numCols] = colSand[0];
             colStone[numCols] = colStone[0];
             colScorched[numCols] = colScorched[0];
+            colShade[numCols] = colShade[0];
+            colAo[numCols] = colAo[0];
 
             if (landCount == 0) continue;
 
@@ -807,14 +838,16 @@ public class MultiplaneLodRenderer {
                         vertices += 6;
                     }
 
-                    // 2. Main ribbon body quad (smoothly interpolated pure BTA grass RGB & 5-material weights!)
-                    writer.put(x0, yTop, z0, g0, u0, 1.0f, rad, bodyTopParam, sn0, sa0, st0, sc0);
-                    writer.put(x0, yBot, z0, g0, u0, 0.0f, rad, 0.0f, sn0, sa0, st0, sc0);
-                    writer.put(x1, yBot, z1, g1, u1, 0.0f, rad, 0.0f, sn1, sa1, st1, sc1);
+                    // 2. Main ribbon body quad (material and terrain-profile lighting)
+                    float shade0 = colShade[pStart], shade1 = colShade[pEnd + 1];
+                    float ao0 = colAo[pStart], ao1 = colAo[pEnd + 1];
+                    writer.put(x0, yTop, z0, g0, u0, 1.0f, rad, bodyTopParam, sn0, sa0, st0, sc0, shade0, ao0);
+                    writer.put(x0, yBot, z0, g0, u0, 0.0f, rad, 0.0f, sn0, sa0, st0, sc0, shade0, ao0);
+                    writer.put(x1, yBot, z1, g1, u1, 0.0f, rad, 0.0f, sn1, sa1, st1, sc1, shade1, ao1);
 
-                    writer.put(x0, yTop, z0, g0, u0, 1.0f, rad, bodyTopParam, sn0, sa0, st0, sc0);
-                    writer.put(x1, yBot, z1, g1, u1, 0.0f, rad, 0.0f, sn1, sa1, st1, sc1);
-                    writer.put(x1, yTop, z1, g1, u1, 1.0f, rad, bodyTopParam, sn1, sa1, st1, sc1);
+                    writer.put(x0, yTop, z0, g0, u0, 1.0f, rad, bodyTopParam, sn0, sa0, st0, sc0, shade0, ao0);
+                    writer.put(x1, yBot, z1, g1, u1, 0.0f, rad, 0.0f, sn1, sa1, st1, sc1, shade1, ao1);
+                    writer.put(x1, yTop, z1, g1, u1, 1.0f, rad, bodyTopParam, sn1, sa1, st1, sc1, shade1, ao1);
                     vertices += 6;
 
                     // 3. Vertical staircase riser if next column changes height
@@ -947,6 +980,10 @@ public class MultiplaneLodRenderer {
 
             int ddn = cfg.dynamicDayNightLighting ? 1 : 0;
             shader.uniformInt("uDynamicDayNight", ddn);
+            boolean advanced = cfg.multiplaneAdvancedLighting;
+            shader.uniformInt("uTerrainShading", advanced && cfg.multiplaneTerrainShading ? 1 : 0);
+            shader.uniformInt("uTerrainAo", advanced && cfg.multiplaneAmbientOcclusion ? 1 : 0);
+            shader.uniformInt("uRimLighting", !advanced || cfg.multiplaneRimLighting ? 1 : 0);
             shader.uniformInt("uCarouselEnabled", carousel);
             shader.uniformFloat("uHeightBoostAmount", heightBoost);
             shader.uniformFloat("uInkOutlineWidth", 0.0f);
@@ -1020,6 +1057,9 @@ public class MultiplaneLodRenderer {
 
         GL41.glEnableVertexAttribArray(3);
         GL41.glVertexAttribPointer(3, 4, GL41.GL_UNSIGNED_BYTE, true, VERTEX_STRIDE, 32);
+
+        GL41.glEnableVertexAttribArray(4);
+        GL41.glVertexAttribPointer(4, 2, GL41.GL_UNSIGNED_BYTE, true, VERTEX_STRIDE, 36);
 
         GL41.glBindVertexArray(0);
         GL41.glBindBuffer(GL41.GL_ARRAY_BUFFER, 0);

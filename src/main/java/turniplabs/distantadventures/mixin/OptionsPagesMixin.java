@@ -117,6 +117,47 @@ public class OptionsPagesMixin {
                 }
         ));
 
+        // Multiplane lighting: live shader uniforms, no mesh/cache rebuild required.
+        category.withComponent(new BooleanToggleComponent(
+                "gui.options.distant_adventures.multiplane_advanced_lighting",
+                true,
+                () -> DistantAdventuresConfig.getInstance().multiplaneAdvancedLighting,
+                val -> {
+                    DistantAdventuresConfig.getInstance().multiplaneAdvancedLighting = val;
+                    DistantAdventuresConfig.getInstance().save();
+                }
+        ));
+
+        category.withComponent(new BooleanToggleComponent(
+                "gui.options.distant_adventures.multiplane_terrain_shading",
+                true,
+                () -> DistantAdventuresConfig.getInstance().multiplaneTerrainShading,
+                val -> {
+                    DistantAdventuresConfig.getInstance().multiplaneTerrainShading = val;
+                    DistantAdventuresConfig.getInstance().save();
+                }
+        ));
+
+        category.withComponent(new BooleanToggleComponent(
+                "gui.options.distant_adventures.multiplane_ambient_occlusion",
+                true,
+                () -> DistantAdventuresConfig.getInstance().multiplaneAmbientOcclusion,
+                val -> {
+                    DistantAdventuresConfig.getInstance().multiplaneAmbientOcclusion = val;
+                    DistantAdventuresConfig.getInstance().save();
+                }
+        ));
+
+        category.withComponent(new BooleanToggleComponent(
+                "gui.options.distant_adventures.multiplane_rim_lighting",
+                false,
+                () -> DistantAdventuresConfig.getInstance().multiplaneRimLighting,
+                val -> {
+                    DistantAdventuresConfig.getInstance().multiplaneRimLighting = val;
+                    DistantAdventuresConfig.getInstance().save();
+                }
+        ));
+
         // 8. "Apply & Recalculate LODs" Action Button (Nukes cache and recalculates from real world & seed)
         category.withComponent(new ActionButtonComponent(
                 "gui.options.distant_adventures.apply_label",
